@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>競馬印自動集計ツール</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Antique+Soft&family=Oswald:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+:root {
+  --bg: #09090e;
+  --bg2: #0f0f18;
+  --surface: #14141f;
+  --surface2: #1c1c2a;
+  --border: #252535;
+  --border2: #333348;
+  --gold: #c8a84a;
+  --gold2: #f0d070;
+  --gold-dim: rgba(200,168,74,0.15);
+  --red: #e84040;
+  --orange: #e88020;
+  --yellow: #e8c820;
+  --blue: #4488ee;
+  --purple: #aa66ee;
+  --green: #44bb88;
+  --text: #dcdcf0;
+  --muted: #6868a0;
+  --muted2: #9090c0;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* ========== HEADER ========== */
+.header {
+  background: linear-gradient(180deg, #141428 0%, #0a0a14 100%);
+  border-bottom: 1px solid var(--gold);
+  padding: 20px 16px 14px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: 
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(200,168,74,0.04) 39px, rgba(200,168,74,0.04) 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(200,168,74,0.04) 39px, rgba(200,168,74,0.04) 40px);
+  pointer-events: none;
+}
+.header h1 {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.15em;
+  position: relative;
+}
+.header p {
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 4px;
+  position: relative;
+  letter-spacing: 0.05em;
+}
+
+/* ========== INPUT AREA ========== */
+.input-section {
+  padding: 14px 12px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+.input-label {
+  font-size: 0.7rem;
+  color: var(--gold);
+  font-family: 'Oswald', sans-serif;
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+  display: block;
+}
+textarea#rawInput {
+  width: 100%;
+  height: 120px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-family: 'Noto Sans JP', monospace;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+}
+textarea#rawInput:focus { border-color: var(--gold); }
+textarea#rawInput::placeholder { color: var(--muted); }
+.btn-analyze {
+  margin-top: 8px;
+  width: 100%;
+  padding: 11px;
+  background: linear-gradient(135deg, #a07830, #c8a84a);
+  color: #0a0a14;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.15em;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+}
+.btn-analyze:hover { opacity: 0.9; }
+.btn-analyze:active { transform: scale(0.98); }
+.btn-clear {
+  padding: 11px 18px;
+  background: #222235;
+  color: var(--muted2);
+  font-family: 'Oswald', sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  white-space: nowrap;
+}
+.btn-clear:hover { background: #2e2e48; color: var(--text); }
+
+/* ========== RACE INFO ========== */
+.race-info {
+  display: none;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--muted2);
+}
+.race-info strong { color: var(--gold2); font-family: 'Oswald', sans-serif; font-size: 0.85rem; }
+
+/* ========== ERROR ========== */
+.error-msg {
+  display: none;
+  margin: 10px 12px;
+  padding: 10px 14px;
+  background: rgba(232,64,64,0.1);
+  border: 1px solid var(--red);
+  border-radius: 4px;
+  font-size: 0.72rem;
+  color: #ff8888;
+}
+
+/* ========== RESULT SECTION ========== */
+#resultSection { display: none; }
+
+.section-head {
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+  padding: 12px 14px 6px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--border2), transparent);
+}
+
+/* ========== SUMMARY TABLE ========== */
+.table-wrap {
+  overflow-x: auto;
+  padding: 0 12px 12px;
+}
+table.summary {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.7rem;
+  min-width: 520px;
+}
+table.summary th {
+  background: #181828;
+  color: var(--gold);
+  padding: 7px 5px;
+  text-align: center;
+  border-bottom: 2px solid var(--gold);
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+table.summary td {
+  padding: 6px 5px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--surface);
+}
+/* 行背景は黒統一 - 印は印セル自体の色で判別 */
+
+.mark-cell { font-size: 1.05rem; font-weight: 900; }
+.m-hon { color: var(--red); }
+.m-maru { color: var(--orange); }
+.m-san { color: var(--yellow); }
+.m-shi { color: var(--blue); }
+.m-star { color: var(--purple); }
+.m-none { color: var(--muted); font-size: 0.7rem; }
+
+.td-name { text-align: left; font-weight: 700; max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
+.td-jockey { text-align: left; color: var(--text); font-size: 0.65rem; max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
+.td-odds { font-family: 'Oswald', sans-serif; color: #88bbff; }
+.td-score { font-family: 'Oswald', sans-serif; font-weight: 700; color: var(--gold2); font-size: 0.9rem; }
+.td-rank { font-family: 'Oswald', sans-serif; font-size: 0.65rem; color: var(--muted); }
+.rank-badge {
+  display: inline-block;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  padding: 1px 4px;
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.6rem;
+  color: var(--muted);
+}
+.good { color: var(--green) !important; }
+.warn { color: #ffaa44 !important; }
+
+/* ========== DETAIL CARDS ========== */
+.detail-cards { padding: 0 10px 10px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  animation: fadeUp 0.3s ease both;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.card:nth-child(1) { animation-delay: 0.0s; }
+.card:nth-child(2) { animation-delay: 0.04s; }
+.card:nth-child(3) { animation-delay: 0.08s; }
+.card:nth-child(4) { animation-delay: 0.12s; }
+.card:nth-child(5) { animation-delay: 0.16s; }
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.015);
+}
+.card-mark { font-size: 1.2rem; width: 24px; text-align: center; flex-shrink: 0; }
+.card-num {
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.65rem;
+  background: #222235;
+  color: var(--muted);
+  padding: 2px 5px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.card-hname { font-weight: 700; font-size: 0.85rem; flex: 1; }
+.card-jockey { font-size: 0.65rem; color: var(--muted2); }
+.card-odds { font-family: 'Oswald', sans-serif; font-size: 0.85rem; color: #88bbff; flex-shrink: 0; }
+.card-total {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--gold2);
+  flex-shrink: 0;
+}
+
+.score-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-top: none;
+}
+.sg-row {
+  display: contents;
+}
+.sg-label-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #111120;
+  border-bottom: 1px solid var(--border);
+}
+.sg-label {
+  font-size: 0.55rem;
+  color: var(--muted);
+  padding: 3px 4px;
+  text-align: center;
+  font-family: 'Oswald', sans-serif;
+  letter-spacing: 0.05em;
+  border-right: 1px solid var(--border);
+}
+.sg-label:last-child { border-right: none; }
+
+.sg-vals-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+.sg-val {
+  padding: 5px 4px;
+  text-align: center;
+  border-right: 1px solid var(--border);
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.78rem;
+}
+.sg-val:last-child { border-right: none; }
+.sg-val .v { display: block; color: var(--text); }
+.sg-val .r { display: block; font-size: 0.55rem; color: var(--muted); margin-top: 1px; }
+.sg-val.top2 .v { color: var(--gold2); }
+.sg-val.top2 .r { color: var(--green); }
+.sg-val.top6 .v { color: #aaeebb; }
+
+.card-analysis {
+  padding: 7px 12px;
+  font-size: 0.68rem;
+  color: #9090c0;
+  line-height: 1.65;
+  border-top: 1px solid var(--border);
+}
+
+/* ========== SCORE BREAKDOWN ========== */
+.breakdown-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.65rem;
+  margin-top: 4px;
+}
+.breakdown-table th {
+  background: #101020;
+  color: var(--muted);
+  padding: 4px 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  font-family: 'Oswald', sans-serif;
+}
+.breakdown-table td {
+  padding: 4px 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted2);
+}
+.breakdown-table td.pts { font-family: 'Oswald', sans-serif; color: var(--gold); font-weight: 700; }
+
+/* ========== LOGIC LEGEND ========== */
+.logic-box {
+  margin: 0 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 0.65rem;
+  color: var(--muted2);
+  line-height: 1.7;
+}
+.logic-box strong { color: var(--gold); font-family: 'Oswald', sans-serif; font-size: 0.72rem; }
+
+/* ========== EMPTY STATE ========== */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+}
+.empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+.empty-state p { font-size: 0.75rem; line-height: 1.7; }
+
+/* ========== COPY BLOCK ========== */
+.copy-section {
+  margin: 0 12px 20px;
+}
+.copy-block {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.copy-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #111120;
+  border-bottom: 1px solid var(--border);
+}
+.copy-block-header span {
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.7rem;
+  color: var(--gold);
+  letter-spacing: 0.1em;
+}
+.btn-copy {
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.7rem;
+  padding: 4px 12px;
+  background: var(--gold);
+  color: #0a0a14;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  transition: opacity 0.2s;
+}
+.btn-copy:active { opacity: 0.7; }
+.btn-copy.copied { background: var(--green); }
+#copyText {
+  padding: 12px 14px;
+  font-family: 'Noto Sans JP', monospace;
+  font-size: 0.75rem;
+  color: var(--text);
+  line-height: 1.9;
+  white-space: pre;
+  overflow-x: auto;
+  user-select: all;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏇 競馬印 自動集計ツール</h1>
+  <p>データを貼り付けるだけで◎○▲△⭐️を自動算出</p>
+</div>
+
+<div class="input-section">
+  <label class="input-label">▶ レースデータをここに貼り付け（uma-x.jp フォーマット対応）</label>
+  <textarea id="rawInput" placeholder="uma-x.jp のレースページをコピーして貼り付けてください"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;">
+    <button class="btn-analyze" style="flex:1;" onclick="analyze()">▶ 集計・印を付ける</button>
+    <button class="btn-clear" onclick="clearAll()">クリア</button>
+  </div>
+</div>
+
+<div class="error-msg" id="errorMsg"></div>
+<div class="race-info" id="raceInfo"></div>
+
+<div id="resultSection">
+  <div class="section-head">印サマリー</div>
+  <div class="table-wrap">
+    <table class="summary" id="summaryTable"></table>
+  </div>
+
+  <div class="section-head">スコア詳細</div>
+  <div class="detail-cards" id="detailCards"></div>
+
+  <div class="section-head">集計ロジック</div>
+  <div class="logic-box">
+    <strong>① 指数スコア（現在値）</strong><br>
+    S値平均・A値平均・SA値平均・TSA値平均 — 各項目の全馬ランキング2〜6位に加点<br><br>
+    <strong>② 5走データスコア</strong><br>
+    着差平均・上がり3F平均・3F差平均・S値最高・A値最高・SA値最高 — 各項目ランキング2〜6位に加点<br><br>
+    <strong>ポイント付与方式</strong>：<span style="color:var(--red)">1位=0pt（除外）</span> / 2〜6位=各1pt（各指標）<br>
+    合計ポイント順に ◎ ○ ▲ △ ⭐ を付与
+  </div>
+
+  <div class="section-head">コピー用</div>
+  <div class="copy-section">
+    <div class="copy-block">
+      <div class="copy-block-header">
+        <span>📋 予想メモ</span>
+        <button class="btn-copy" id="copyBtn" onclick="copyResult()">コピー</button>
+      </div>
+      <div id="copyText"></div>
+    </div>
+  </div>
+</div>
+
+<div class="empty-state" id="emptyState">
+  <div class="icon">📋</div>
+  <p>uma-x.jp のレースデータをコピーして<br>上のテキストエリアに貼り付けてください</p>
+</div>
+
+<script>
+// ============================================================
+// PARSER
+// ============================================================
+function parseRaceData(raw) {
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  
+  // レース情報取得（最初の数行）
+  let raceInfo = { venue: '', round: '', name: '', cond: '' };
+  const headerLines = [];
+  for (let i = 0; i < Math.min(8, lines.length); i++) {
+    if (/^\d+R$/.test(lines[i])) {
+      raceInfo.venue = lines[i-1] || '';
+      raceInfo.round = lines[i];
+      raceInfo.name  = lines[i+1] || '';
+      raceInfo.cond  = lines[i+2] || '';
+      break;
+    }
+  }
+
+  const horses = [];
+
+  // 馬ブロックを検出
+  // パターン: 馬番+馬名 行 → 騎手行 → 指数行 → データ行...
+  // 馬番+馬名: "1ブラックエンパイア" のように数字で始まり続けてカタカナ・漢字
+  // ただし "1c 2c" などのコーナー通過は除外
+  
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // 馬番+馬名パターン: 行頭が数字1〜2桁、その後に日本語（ひらがな・カタカナ・漢字・英字混在）
+    // "1ブラックエンパイア" / "12ディアフリーゼ" など
+    // 除外: 純粋な数字行、コーナー通過(1c 2c...)、着順データ行
+    const horseNameMatch = line.match(/^(\d{1,2})([ァ-ヶー一-龯A-Za-zぁ-ん][^\s]{1,})/);
+    
+    if (horseNameMatch) {
+      const horseNum = parseInt(horseNameMatch[1]);
+      const horseName = horseNameMatch[2];
+      
+      // 次行: 騎手行 "10室陽一朗 56kg 493kg(-10kg)"
+      // 形式: (枠番?)騎手名 斤量 馬体重
+      let jockey = '';
+      let weight = 0;
+      let bodyWeight = 0;
+      if (i+1 < lines.length) {
+        const jLine = lines[i+1];
+        // 騎手行パターン: (数字)(騎手名) (斤量)kg (馬体重)kg
+        const jm = jLine.match(/^(\d+)?([^\d\s][^\d]*?)\s+([\d.]+)kg\s+([\d]+)kg/);
+        if (jm) {
+          jockey = jm[2].trim();
+          weight = parseFloat(jm[3]);
+          bodyWeight = parseInt(jm[4]);
+        } else {
+          // フォールバック: スペース区切りで騎手名らしい部分を抽出
+          const parts = jLine.split(/\s+/);
+          jockey = parts[0] || '';
+        }
+      }
+      
+      // 次行: 指数行 "[枠番] (オッズ) S:xx A:xx SA:xx TSA:xx"
+      let bracketNum = 0, odds = 0, sVal = 0, aVal = 0, saVal = 0, tsaVal = 0;
+      if (i+2 < lines.length) {
+        const iLine = lines[i+2];
+        const im = iLine.match(/\[(\d+)\]\s*\(([\d.]+)\)\s*S:([\d.]+)\s*A:([\d.]+)\s*SA:([\d.]+)\s*TSA:([\d.]+)/);
+        if (im) {
+          bracketNum = parseInt(im[1]);
+          odds = parseFloat(im[2]);
+          sVal = parseFloat(im[3]);
+          aVal = parseFloat(im[4]);
+          saVal = parseFloat(im[5]);
+          tsaVal = parseFloat(im[6]);
+        }
+      }
+      
+      // 5走データを収集
+      // パターン: 着順\t着差\tタイム\t...コーナー...\t3F\t3F差\t人気\tS値\tA値\tSA値\t...
+      const runs = [];
+      let j = i + 3;
+      // ヘッダー行("着順\t着差...")をスキップ
+      while (j < lines.length) {
+        const dl = lines[j];
+        // 次の馬ブロック開始検出
+        if (dl.match(/^(\d{1,2})([ァ-ヶー一-龯A-Za-zぁ-ん][^\s]{1,})/)) break;
+        // フッター
+        if (dl.startsWith('(C)')) break;
+        
+        // データ行: タブ区切り or スペース区切りで着順・着差・タイム・S値・A値・SA値が含まれる
+        // 形式: "3  0.1  0:48.1  33  36  0.3  1  40  47  87  浦和 ダ800m 良 C1,C2 ..."
+        // タブまたは複数スペース区切りで最低8カラム以上
+        const cols = dl.split(/\t|\s{2,}/).map(s => s.trim()).filter(s => s.length > 0);
+        
+        if (cols.length >= 9) {
+          // 着順: 数値 (1〜15くらい)
+          // 着差: 数値か "0"
+          // タイム: 0:48.1 形式
+          const placeMatch = cols[0].match(/^(\d{1,2})$/);
+          const timeMatch = cols[2] && cols[2].match(/^\d:\d{2}\.\d$/);
+          
+          if (placeMatch && timeMatch) {
+            const place = parseInt(cols[0]);
+            const margin = parseFloat(cols[1]) || 0;
+            
+            // コーナー通過列を飛ばしてS,A,SA値を探す
+            // S値はだいたいcols[7]あたり
+            // コーナー通過は連続数字 "33" "36" や "224" など
+            // 人気も数字。S値は通常20〜60台
+            // 確実なのは: タイムの後の数値列から人気→S→A→SAを探す
+            // cols: [着順, 着差, タイム, コーナー群..., 上がり3F, 3F差, 人気, S, A, SA, ...]
+            
+            // コーナー通過を除いた後のデータ位置を推定
+            // タイム(cols[2])の後、float値(3F差)の前に整数コーナー列がある
+            // 上がり3Fは小数点あり (36.3 など)
+            let idx = 3;
+            // コーナー通過: 1〜4桁の整数が連続 (1c,2c,3c,4c) → ひとまとめになってることも
+            // "33 36" → cols[3]="33", cols[4]="36" (先行: コーナー位置か上がりか)
+            // 実際のデータ例: "3  0.1  0:48.1  33  36  0.3  1  40  47  87"
+            // [着順=3, 着差=0.1, タイム=0:48.1, (何か=33), (何か=36), 3F差=0.3, 人気=1, S=40, A=47, SA=87]
+            // → コーナー通過2c(33,36)の後: 3F差, 人気, S, A, SA
+            // 別例 "9  1.5  0:57.1  244  39.2  1.9  8  36  35  71"
+            // [9, 1.5, 0:57.1, 244, 39.2, 1.9, 8, 36, 35, 71]
+            // → コーナー通過1c(244), 3F=39.2, 3F差=1.9, 人気=8, S=36, A=35, SA=71
+            
+            // 戦略: タイム以降で float の3F差っぽい値を探し、その前がコーナー群
+            // 3F差は通常 0〜10 程度の小数
+            // 上がり3Fは 35〜45 程度
+            
+            // タイム以降の数値列
+            const numCols = [];
+            for (let k = 3; k < cols.length; k++) {
+              const n = parseFloat(cols[k]);
+              if (!isNaN(n)) numCols.push({ val: n, raw: cols[k] });
+              else break; // 数値でない（コース名など）が来たら終了
+            }
+            
+            // numCols から後ろから: SA値(整数大), A値(整数大), S値(整数大), 人気(整数小), 3F差(小数), 上がり3F(整数中), コーナー群
+            // SA値は最後の整数列から3番目
+            // 人気は通常1〜15
+            let runSVal = 0, runAVal = 0, runSAVal = 0, popularity = 0, f3 = 0, f3diff = 0;
+            
+            if (numCols.length >= 6) {
+              // 末尾から: SA, A, S, 人気, 3F差, 上がり3F
+              const n = numCols.length;
+              runSAVal = numCols[n-1].val;
+              runAVal  = numCols[n-2].val;
+              runSVal  = numCols[n-3].val;
+              popularity = numCols[n-4].val;
+              f3diff   = numCols[n-5].val;
+              f3       = numCols[n-6].val;
+            } else if (numCols.length >= 4) {
+              const n = numCols.length;
+              runSAVal = numCols[n-1].val;
+              runAVal  = numCols[n-2].val;
+              runSVal  = numCols[n-3].val;
+              popularity = numCols[n-4].val;
+            }
+            
+            runs.push({ place, margin, f3, f3diff, sVal: runSVal, aVal: runAVal, saVal: runSAVal, popularity });
+          }
+        }
+        j++;
+      }
+      
+      if (odds > 0 || sVal > 0) {
+        horses.push({
+          num: horseNum,
+          bracketNum,
+          name: horseName,
+          jockey,
+          bodyWeight,
+          odds,
+          sVal, aVal, saVal, tsaVal,
+          runs,
+          // 5走集計
+          avgMargin: calcAvg(runs.map(r => r.margin)),
+          avgF3: calcAvg(runs.map(r => r.f3)),
+          avgF3diff: calcAvg(runs.map(r => r.f3diff)),
+          maxSVal: Math.max(...runs.map(r => r.sVal), 0),
+          maxAVal: Math.max(...runs.map(r => r.aVal), 0),
+          maxSAVal: Math.max(...runs.map(r => r.saVal), 0),
+        });
+      }
+      
+      i = j; // 次の馬へ
+    } else {
+      i++;
+    }
+  }
+  
+  return { raceInfo, horses };
+}
+
+function calcAvg(arr) {
+  const valid = arr.filter(v => !isNaN(v) && v > 0);
+  if (valid.length === 0) return 0;
+  return valid.reduce((a,b) => a+b, 0) / valid.length;
+}
+
+// ============================================================
+// SCORING
+// ============================================================
+// ポイント: 1位=除外 / 2位=5pt / 3位=4pt / 4位=3pt / 5位=2pt / 6位=1pt
+function rankAndScore(horses, keyFn, ascending) {
+  const pts = {};
+  const ranks = {};
+  // 全馬を初期化（ランク99=圏外、ポイント0）
+  horses.forEach(h => { pts[h.num] = 0; ranks[h.num] = 99; });
+
+  // 値が0・null・NaNの馬はランキング対象外（パース失敗馬を1位にしない）
+  const valid = horses.filter(h => {
+    const v = keyFn(h);
+    return v !== null && v !== undefined && !isNaN(v) && v > 0;
+  });
+
+  const vals = valid.map(h => ({ id: h.num, val: keyFn(h) }));
+  vals.sort((a,b) => ascending ? a.val - b.val : b.val - a.val);
+
+  vals.forEach((v, idx) => {
+    const rank = idx + 1;
+    ranks[v.id] = rank;
+    // 2〜6位のみ一律1点。1位は加点なし。
+    if (rank >= 2 && rank <= 6) pts[v.id] = 1;
+  });
+
+  return { pts, ranks };
+}
+
+function scoreHorses(horses) {
+  const metrics = [
+    // ① 指数 (高いほど良い → ascending=false)
+    { key: 'sVal_avg',   fn: h => h.sVal,    asc: false, label: 'S値' },
+    { key: 'aVal_avg',   fn: h => h.aVal,    asc: false, label: 'A値' },
+    { key: 'saVal_avg',  fn: h => h.saVal,   asc: false, label: 'SA値' },
+    { key: 'tsaVal_avg', fn: h => h.tsaVal,  asc: false, label: 'TSA値' },
+    // ② 5走
+    { key: 'avgMargin',  fn: h => h.avgMargin, asc: true,  label: '着差avg' },
+    { key: 'avgF3',      fn: h => h.avgF3,     asc: true,  label: '3F avg' },
+    { key: 'avgF3diff',  fn: h => h.avgF3diff, asc: true,  label: '3F差avg' },
+    { key: 'maxSVal',    fn: h => h.maxSVal,   asc: false, label: 'S値max' },
+    { key: 'maxAVal',    fn: h => h.maxAVal,   asc: false, label: 'A値max' },
+    { key: 'maxSAVal',   fn: h => h.maxSAVal,  asc: false, label: 'SA値max' },
+  ];
+  
+  // 総合スコア初期化
+  const totalPts = {};
+  const allRanks = {};
+  const allPts   = {};
+  horses.forEach(h => {
+    totalPts[h.num] = 0;
+    allRanks[h.num] = {};
+    allPts[h.num]   = {};
+  });
+  
+  metrics.forEach(m => {
+    const { pts, ranks } = rankAndScore(horses, m.fn, m.asc);
+    horses.forEach(h => {
+      totalPts[h.num] += pts[h.num];
+      allRanks[h.num][m.key] = ranks[h.num];
+      allPts[h.num][m.key]   = pts[h.num];
+    });
+  });
+  
+  // 総合ランキング
+  const sorted = [...horses].sort((a,b) => totalPts[b.num] - totalPts[a.num]);
+  const marks = ['◎','○','▲','△','⭐'];
+  
+  return horses.map(h => ({
+    ...h,
+    totalPts: totalPts[h.num],
+    ranks: allRanks[h.num],
+    pts:   allPts[h.num],
+    overallRank: sorted.findIndex(s => s.num === h.num) + 1,
+    mark: marks[sorted.findIndex(s => s.num === h.num)] || '',
+    metrics,
+  }));
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+const MARKS = {
+  '◎': 'm-hon',
+  '○': 'm-maru',
+  '▲': 'm-san',
+  '△': 'm-shi',
+  '⭐': 'm-star',
+};
+
+function renderSummary(scored) {
+  const sorted = [...scored].sort((a,b) => a.overallRank - b.overallRank);
+  let html = `<thead><tr>
+    <th>印</th><th>馬番</th><th>馬名</th><th>騎手</th><th>オッズ</th>
+    <th>総PT</th><th>S値</th><th>A値</th><th>SA値</th><th>TSA値</th>
+    <th>着差avg</th><th>3Favg</th><th>3F差avg</th><th>S最高</th><th>A最高</th><th>SA最高</th>
+  </tr></thead><tbody>`;
+  
+  sorted.forEach(h => {
+    const rowCls = h.overallRank <= 5 ? `row-${h.overallRank}` : '';
+    const markCls = MARKS[h.mark] || '';
+    const markDisp = h.mark ? `<span class="mark-cell ${markCls}">${h.mark}</span>` : '<span class="m-none">—</span>';
+    
+    const rankCell = (key) => {
+      const r = h.ranks[key];
+      if (r === 1) return `<td><span style="color:#6666aa;font-size:0.6rem;">1位(除外)</span></td>`;
+      if (r === 99) return `<td><span style="color:#6666aa;font-size:0.6rem;">—</span></td>`;
+      const cls = r <= 6 ? 'warn' : '';
+      return `<td><span class="${cls}">${r}位</span></td>`;
+    };
+    
+    html += `<tr class="${rowCls}">
+      <td>${markDisp}</td>
+      <td><b>${h.num}</b></td>
+      <td class="td-name">${h.name}</td>
+      <td class="td-jockey">${h.jockey}</td>
+      <td class="td-odds">${h.odds}</td>
+      <td class="td-score">${h.totalPts}pt</td>
+      ${rankCell('sVal_avg')}
+      ${rankCell('aVal_avg')}
+      ${rankCell('saVal_avg')}
+      ${rankCell('tsaVal_avg')}
+      ${rankCell('avgMargin')}
+      ${rankCell('avgF3')}
+      ${rankCell('avgF3diff')}
+      ${rankCell('maxSVal')}
+      ${rankCell('maxAVal')}
+      ${rankCell('maxSAVal')}
+    </tr>`;
+  });
+  html += '</tbody>';
+  return html;
+}
+
+function renderCards(scored) {
+  const sorted = [...scored].sort((a,b) => a.overallRank - b.overallRank);
+  let html = '';
+  
+  const metricDefs = [
+    { key: 'sVal_avg',   label: 'S値(現)', val: h => h.sVal.toFixed(0) },
+    { key: 'aVal_avg',   label: 'A値(現)', val: h => h.aVal.toFixed(0) },
+    { key: 'saVal_avg',  label: 'SA値(現)', val: h => h.saVal.toFixed(0) },
+    { key: 'tsaVal_avg', label: 'TSA値', val: h => h.tsaVal.toFixed(0) },
+    { key: 'avgMargin',  label: '着差avg', val: h => h.avgMargin.toFixed(2) },
+    { key: 'avgF3',      label: '3Favg', val: h => h.avgF3.toFixed(1) },
+    { key: 'avgF3diff',  label: '3F差avg', val: h => h.avgF3diff.toFixed(2) },
+    { key: 'maxSVal',    label: 'S値max', val: h => h.maxSVal.toFixed(0) },
+    { key: 'maxAVal',    label: 'A値max', val: h => h.maxAVal.toFixed(0) },
+    { key: 'maxSAVal',   label: 'SA値max', val: h => h.maxSAVal.toFixed(0) },
+  ];
+  
+  sorted.forEach((h, idx) => {
+    const markCls = MARKS[h.mark] || '';
+    const animDelay = `animation-delay:${idx*0.04}s`;
+    
+    html += `<div class="card" style="${animDelay}">
+      <div class="card-head">
+        <div class="card-mark ${markCls}">${h.mark || '—'}</div>
+        <div class="card-num">馬番${h.num}</div>
+        <div class="card-hname">${h.name}</div>
+        <div class="card-jockey">${h.jockey}</div>
+        <div class="card-odds">${h.odds}倍</div>
+        <div class="card-total">${h.totalPts}pt</div>
+      </div>`;
+    
+    // スコアグリッド ラベル行
+    html += `<div class="sg-label-row">`;
+    metricDefs.forEach(m => {
+      html += `<div class="sg-label">${m.label}</div>`;
+    });
+    html += `</div>`;
+    
+    // スコアグリッド 値行
+    html += `<div class="sg-vals-row">`;
+    metricDefs.forEach(m => {
+      const r = h.ranks[m.key];
+      let cls, rankLabel;
+      if (r === 1) {
+        cls = 'sg-val'; rankLabel = '1位(除外) +0pt';
+      } else if (r === 99) {
+        cls = 'sg-val'; rankLabel = '圏外 +0pt';
+      } else if (r <= 6) {
+        cls = 'sg-val top6'; rankLabel = `${r}位 +1pt`;
+      } else {
+        cls = 'sg-val'; rankLabel = `${r}位 +0pt`;
+      }
+      html += `<div class="${cls}">
+        <span class="v">${m.val(h)}</span>
+        <span class="r">${rankLabel}</span>
+      </div>`;
+    });
+    html += `</div>`;
+    
+    // 分析テキスト
+    const goodMetrics = metricDefs.filter(m => h.ranks[m.key] <= 2).map(m => m.label);
+    const badMetrics  = metricDefs.filter(m => h.ranks[m.key] > 8).map(m => m.label);
+    let analysis = `総合 ${h.overallRank}位 / ${scored.length}頭中。`;
+    if (goodMetrics.length > 0) analysis += ` ✅ 上位2位以内: ${goodMetrics.join('・')}。`;
+    if (badMetrics.length > 0)  analysis += ` ⚠️ 下位: ${badMetrics.join('・')}。`;
+    if (h.runs.length > 0) {
+      analysis += ` 5走着差avg: ${h.avgMargin.toFixed(2)}秒、3F差avg: ${h.avgF3diff.toFixed(2)}秒。`;
+    }
+    
+    html += `<div class="card-analysis">${analysis}</div>`;
+    html += `</div>`;
+  });
+  
+  return html;
+}
+
+// ============================================================
+// COPY
+// ============================================================
+function copyResult() {
+  const text = document.getElementById('copyText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ コピー完了';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'コピー';
+      btn.classList.remove('copied');
+    }, 2000);
+  }).catch(() => {
+    // fallback: select
+    const el = document.getElementById('copyText');
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  });
+}
+
+// ============================================================
+// CLEAR
+// ============================================================
+function clearAll() {
+  document.getElementById('rawInput').value = '';
+  document.getElementById('resultSection').style.display = 'none';
+  document.getElementById('raceInfo').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
+  document.getElementById('emptyState').style.display = 'block';
+  document.getElementById('rawInput').focus();
+}
+
+// ============================================================
+// MAIN
+// ============================================================
+function analyze() {
+  const raw = document.getElementById('rawInput').value.trim();
+  const errEl = document.getElementById('errorMsg');
+  const resultEl = document.getElementById('resultSection');
+  const emptyEl = document.getElementById('emptyState');
+  const raceInfoEl = document.getElementById('raceInfo');
+  
+  errEl.style.display = 'none';
+  resultEl.style.display = 'none';
+  emptyEl.style.display = 'none';
+  
+  if (!raw) {
+    errEl.textContent = 'データが入力されていません。';
+    errEl.style.display = 'block';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  
+  let parsed;
+  try {
+    parsed = parseRaceData(raw);
+  } catch(e) {
+    errEl.textContent = 'パースエラー: ' + e.message;
+    errEl.style.display = 'block';
+    return;
+  }
+  
+  if (parsed.horses.length === 0) {
+    errEl.textContent = '馬データが見つかりませんでした。フォーマットを確認してください。';
+    errEl.style.display = 'block';
+    return;
+  }
+  
+  // スコアリング
+  const scored = scoreHorses(parsed.horses);
+  
+  // レース情報
+  const ri = parsed.raceInfo;
+  raceInfoEl.innerHTML = `<strong>${ri.venue} ${ri.round} ${ri.name}</strong>　${ri.cond}　検出馬数: <strong>${parsed.horses.length}頭</strong>`;
+  raceInfoEl.style.display = 'block';
+  
+  // レンダリング
+  document.getElementById('summaryTable').innerHTML = renderSummary(scored);
+  document.getElementById('detailCards').innerHTML  = renderCards(scored);
+  resultEl.style.display = 'block';
+  
+  // コピー用テキスト生成
+  const markedHorses = scored.filter(h => h.mark).sort((a,b) => a.overallRank - b.overallRank);
+  const noMarkHorses = scored.filter(h => !h.mark).sort((a,b) => a.overallRank - b.overallRank);
+  let copyLines = [];
+  copyLines.push(`${ri.venue} ${ri.round} ${ri.name}`);
+  copyLines.push('');
+  markedHorses.forEach(h => {
+    copyLines.push(`${h.mark}  ${h.num}番 ${h.name}  ${h.jockey}  ${h.odds}倍`);
+  });
+  document.getElementById('copyText').textContent = copyLines.join('\n');
+
+  // スクロール
+  resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// テキストエリアは空のまま
+</script>
+</body>
+</html>
